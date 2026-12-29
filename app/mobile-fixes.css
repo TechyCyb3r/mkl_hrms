@@ -1,0 +1,146 @@
+@reference "./globals.css";
+
+/* 320px Mobile Fixes */
+html, body {
+  max-width: 100vw;
+  overflow-x: clip;
+}
+
+/* ===== iPhone SE / 320px tiny screens ===== */
+@media (max-width: 399px) {
+  /* Typography scale-down */
+  h1.text-3xl {
+    @apply !text-xl !leading-6;
+  }
+  h2.text-2xl, .text-2xl {
+    @apply !text-lg !leading-7;
+  }
+  .text-lg {
+    @apply !text-[15px];
+  }
+  .text-base {
+    @apply !text-[14px];
+  }
+
+  /* Dialogs fill available width on tiny screens */
+  [data-slot="dialog-content"] {
+    max-width: calc(100% - 1.25rem) !important;
+    @apply !p-3.5 !rounded-xl;
+  }
+  [data-slot="dialog-title"] {
+    @apply !text-[15px];
+  }
+  [data-slot="dialog-description"] {
+    @apply !text-[12px];
+  }
+  [data-slot="dialog-footer"] {
+    @apply flex-col !items-stretch gap-2;
+  }
+  [data-slot="dialog-footer"] [data-slot="button"] {
+    @apply w-full;
+  }
+
+  /* Card paddings & headers */
+  [data-slot="card-header"] {
+    @apply !px-3.5 !py-3;
+  }
+  [data-slot="card-content"] {
+    @apply !p-3.5;
+  }
+  [data-slot="card-title"] {
+    @apply !text-[15px];
+  }
+
+  /* Buttons: compact, full-width in stacked layouts */
+  button, [data-slot="button"] {
+    @apply !min-h-9 !text-xs !px-3;
+  }
+  [data-slot="button"]:has(span) {
+    @apply !h-auto whitespace-normal leading-tight py-1.5;
+  }
+
+  /* Tables: tighter cells + horizontal scroll safety */
+  [data-slot="table"] {
+    @apply !text-[13px];
+  }
+  [data-slot="table-cell"], [data-slot="table-head"] {
+    @apply !p-2;
+  }
+
+  /* Flexbox wrap for justify-between rows */
+  .flex.items-center.justify-between {
+    @apply flex-wrap gap-2;
+  }
+
+  /* Tabs horizontal scroll */
+  [data-slot="tabs-list"] {
+    @apply w-full overflow-x-auto flex-nowrap;
+  }
+  [data-slot="tabs-trigger"] {
+    @apply shrink-0 whitespace-nowrap;
+  }
+
+  /* Avatar size down */
+  .h-44.w-44 {
+    @apply !size-[5.5rem];
+  }
+  .h-40.w-40 {
+    @apply !size-20;
+  }
+  .h-32.w-32 {
+    @apply !size-20;
+  }
+  .h-24.w-24 {
+    @apply !size-16;
+  }
+
+  /* Override double-column that breaks at 320px (card grids in dialogs) */
+  .grid.grid-cols-2 {
+    @apply !grid-cols-1;
+  }
+
+  /* Form grid inputs stack on tiny screens */
+  .grid.sm\:grid-cols-2, .grid.md\:grid-cols-2 {
+    @apply !grid-cols-1;
+  }
+
+  /* Inputs/selects/textarea full width & readable size */
+  input, select, textarea, [data-slot="input"] {
+    @apply !w-full !text-base;
+  }
+
+  /* Page headings compact */
+  .tracking-tight {
+    @apply !tracking-normal;
+  }
+
+  /* Badges smaller */
+  [data-slot="badge"] {
+    @apply !text-[10px] !px-2;
+  }
+
+  /* Stat cards on 320px: keep single column obviously, but shrink gaps */
+  .grid.md\:grid-cols-2.lg\:grid-cols-3 {
+    @apply gap-3;
+  }
+
+  /* Sidebar nav links tighter */
+  aside nav a {
+    @apply !px-2 !py-1.5;
+  }
+  aside nav a span, aside nav span.text-sm {
+    @apply !text-[13px];
+  }
+
+  /* Header compact */
+  header {
+    @apply !px-1.5 !py-1.5;
+  }
+}
+
+/* ===== Prevent iOS input zoom (all small screens) ===== */
+@media (max-width: 399px) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}
