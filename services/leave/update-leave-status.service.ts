@@ -58,7 +58,7 @@ export async function updateLeaveStatusService(data: UpdateLeaveStatusProps) {
     await leave.save();
     await writeAuditLog({ companyId: employee.companyId?.toString(), actorId: updatedBy, action: status === "UNGRANTED" ? "REJECT" : "MANAGER_APPROVE", entityType: "LEAVE", entityId: id, summary: status === "UNGRANTED" ? "Manager rejected a leave request." : "Manager approved a leave request; HR approval is pending.", before: { approvalStage: "MANAGER", status: "PENDING" }, after: { approvalStage: leave.approvalStage, status: leave.status } });
     if (leave.approvalStage === "HR") {
-      const approvers = await User.find({ role: { $in: ["ADMIN", "HR"] }, companyId: employee.companyId }).select("_id");
+      const approvers = await User.find({ role: { $in: ["ADMIN", "HR", "USER_EMPLOYEE"] }, companyId: employee.companyId }).select("_id");
       await Notification.insertMany(approvers.map((approver) => ({ userId: approver._id, title: "Leave Needs HR Approval", message: "A manager approved a leave request that needs final HR approval.", type: "LEAVE" })));
     } else {
       const leaveOwner = await Employee.findById(leave.employeeId).populate("userId", "email");

@@ -1,4 +1,5 @@
 import Employee from "@/models/Employee";
+import User from "@/models/User";
 import { getPagination, getPaginationMeta } from "@/utils/pagination";
 
 interface GetEmployeesOptions {
@@ -23,10 +24,10 @@ export async function getEmployeesService(options: GetEmployeesOptions) {
   if (employeeId) query._id = employeeId;
 
   if (search) {
-    query.$or = [
-      { employeeId: { $regex: search, $options: "i" } },
-      { designation: { $regex: search, $options: "i" } },
-    ];
+    const safeSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const expression = new RegExp(safeSearch, "i");
+    const matchingUserIds = await User.find({ $or: [{ firstName: expression }, { lastName: expression }, { email: expression }] }).distinct("_id");
+    query.$or = [{ employeeId: expression }, { designation: expression }, { userId: { $in: matchingUserIds } }];
   }
 
   if (departmentId) {

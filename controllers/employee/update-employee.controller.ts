@@ -23,6 +23,9 @@ export async function updateEmployeeController(req: NextRequest, props: Props) {
   if (!validation.success) {
     throw new AppError("Validation failed.", 400);
   }
+  if (validation.data.role && ![UserRole.ADMIN, UserRole.SUPER_ADMIN].includes(user.role as UserRole)) {
+    throw new AppError("Only Admin or Super Admin can change employee account access.", 403);
+  }
 
   const employee = await updateEmployeeService({
     id,

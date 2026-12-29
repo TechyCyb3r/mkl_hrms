@@ -9,7 +9,7 @@ import { successResponse } from "@/utils/api-response";
 
 export async function getPerformanceSummaryController(req: NextRequest) {
   const user = await requireAuth();
-  const canViewCompany = [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.HR].includes(user.role as UserRole);
+  const canViewCompany = [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.HR, UserRole.USER_EMPLOYEE].includes(user.role as UserRole);
   if (user.role !== UserRole.EMPLOYEE && !canViewCompany) throw new AppError("Forbidden", 403);
   const searchParams = new URL(req.url).searchParams;
   const requestedEmployeeId = searchParams.get("employeeId") || undefined;

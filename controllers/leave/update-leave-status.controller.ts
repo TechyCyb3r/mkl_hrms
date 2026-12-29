@@ -32,7 +32,8 @@ export async function updateLeaveStatusController(
   const isAdmin =
     user.role === UserRole.SUPER_ADMIN ||
     user.role === UserRole.ADMIN ||
-    user.role === UserRole.HR;
+    user.role === UserRole.HR ||
+    user.role === UserRole.USER_EMPLOYEE;
 
   const companyId = companyScope(user);
   const scopedLeave = await Leave.findById(id).select("employeeId");

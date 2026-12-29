@@ -50,6 +50,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import apiClient from "@/lib/api-client";
 import { formatDate, getInitials, getFullName, formatCurrency } from "@/utils/format";
+import { UserRole } from "@/constants/role";
 
 interface Employee {
   _id: string;
@@ -59,6 +60,7 @@ interface Employee {
     lastName: string;
     email: string;
     profileImage?: string;
+    role?: UserRole;
   } | null;
   departmentId: {
     _id?: string;
@@ -92,6 +94,7 @@ const emptyForm = {
   firstName: "",
   lastName: "",
   email: "",
+  role: UserRole.EMPLOYEE as UserRole.EMPLOYEE | UserRole.USER_EMPLOYEE | "",
   departmentId: "",
   managerId: "",
   designation: "",
@@ -169,6 +172,7 @@ export default function EmployeesPage() {
       firstName: form.firstName,
       lastName: form.lastName,
       email: form.email,
+      ...(editId ? (form.role ? { role: form.role } : {}) : { role: form.role || UserRole.EMPLOYEE }),
       departmentId: form.departmentId,
       ...(editId ? { managerId: form.managerId } : form.managerId ? { managerId: form.managerId } : {}),
       designation: form.designation,
@@ -215,6 +219,7 @@ export default function EmployeesPage() {
       firstName: employee.userId.firstName,
       lastName: employee.userId.lastName,
       email: employee.userId.email,
+      role: employee.userId.role === UserRole.USER_EMPLOYEE ? UserRole.USER_EMPLOYEE : employee.userId.role === UserRole.EMPLOYEE ? UserRole.EMPLOYEE : "",
       departmentId: typeof employee.departmentId === "string" ? employee.departmentId : (employee.departmentId._id || ""),
       managerId: typeof employee.managerId === "string" ? employee.managerId : "",
       designation: employee.designation,
@@ -627,6 +632,15 @@ export default function EmployeesPage() {
                   required
                 />
               </div>
+
+              {form.role && <div className="space-y-2">
+                <Label htmlFor="employeeAccess">Account Access</Label>
+                <select id="employeeAccess" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as UserRole.EMPLOYEE | UserRole.USER_EMPLOYEE })} className="flex h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm">
+                  <option value={UserRole.EMPLOYEE}>Limited Employee</option>
+                  <option value={UserRole.USER_EMPLOYEE}>User Employee · HR access</option>
+                </select>
+                <p className="text-xs text-muted-foreground">You can change this access later by editing the employee profile.</p>
+              </div>}
 
               <div className="space-y-2">
                 <Label htmlFor="managerId">Reports To</Label>

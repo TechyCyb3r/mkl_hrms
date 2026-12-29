@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { UserRole } from "@/constants/role";
 
 export const createEmployeeSchema = z.object({
   firstName: z
@@ -18,6 +19,8 @@ export const createEmployeeSchema = z.object({
     .trim()
     .email("Please enter a valid email address.")
     .toLowerCase(),
+
+  role: z.enum([UserRole.EMPLOYEE, UserRole.USER_EMPLOYEE]).default(UserRole.EMPLOYEE),
 
   departmentId: z.string().min(1, "Department is required."),
   managerId: z.string().optional(),

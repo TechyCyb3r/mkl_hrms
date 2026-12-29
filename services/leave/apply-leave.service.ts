@@ -55,7 +55,7 @@ export async function applyLeaveService(data: ApplyLeaveServiceProps) {
 
   // Notify HR and Admins
   const admins = await User.find({
-    role: { $in: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.HR] },
+    role: { $in: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.HR, UserRole.USER_EMPLOYEE] },
     ...(employee.companyId ? { companyId: employee.companyId } : {}),
   });
 

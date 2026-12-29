@@ -1,10 +1,9 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import {
   Users,
-  Building2,
   CalendarCheck,
   CalendarDays,
   Wallet,
@@ -15,35 +14,27 @@ import {
   FileText,
   ArrowRight,
   LogOut,
-  Search,
-  Trash2,
-  Eye,
-  History,
-  Waves,
-  RefreshCw,
-  LayoutDashboard,
   Package,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import apiClient from "@/lib/api-client";
-import { formatCompactNumber, formatCurrency, formatDate, getInitials, getFullName } from "@/utils/format";
+import { formatCompactNumber, formatCurrency, formatDate } from "@/utils/format";
 import { useAuthStore } from "@/store/auth-store";
 import { UserRole } from "@/constants/role";
 import { toast } from "sonner";
 import Link from "next/link";
 import { captureAttendanceProof } from "@/lib/attendance-proof";
+import { TeamCalendar } from "@/components/dashboard/team-calendar";
 
 export default function DashboardPage() {
   const { user, logout } = useAuthStore();
   const isEmployee = user?.role === UserRole.EMPLOYEE;
 
   if (isEmployee) return <EmployeeView user={user} onLogout={logout} />;
-  return <AdminView />;
+  return <AdminView user={user} />;
 }
 
 function EmployeeView({ user, onLogout }: any) {
@@ -136,9 +127,36 @@ function EmployeeView({ user, onLogout }: any) {
         </CardContent>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <Card>
+      <div className="grid items-stretch gap-4 lg:grid-cols-3 lg:gap-6">
+        <div className="lg:col-span-2"><TeamCalendar compact dashboard /></div>
+        <div className="grid content-start gap-3 sm:grid-cols-2 lg:grid-cols-1">
+          <Card size="sm" className="border-violet-100/80 bg-violet-50/45">
+            <CardHeader className="flex-row items-center gap-2 pb-0"><Bell className="size-4 text-purple-600"/><CardTitle>My Notifications</CardTitle></CardHeader>
+            <CardContent className="pt-2">{loading ? <Skeleton className="h-8 w-full" /> : notifications.length === 0 ? <p className="text-xs text-muted-foreground">No notifications.</p> : <div className="space-y-1.5">{notifications.slice(0, 2).map((n) => <div key={n._id} className="rounded-lg border border-white/70 bg-white/55 px-2.5 py-2"><div className="text-xs font-medium">{n.title}</div><p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{n.message}</p></div>)}</div>}</CardContent>
+          </Card>
+          <Card size="sm" className="border-emerald-100/80 bg-emerald-50/45">
+            <CardContent className="flex items-center justify-between gap-2 p-3">
+              <div className="flex min-w-0 items-center gap-2.5"><span className="rounded-lg border border-white/70 bg-white/65 p-2 text-green-700 shadow-sm"><FileText className="size-4" /></span><div><h2 className="text-sm font-semibold">My Documents</h2><p className="text-xs text-muted-foreground">View your documents</p></div></div>
+              <Link href="/dashboard/documents" className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg bg-primary px-2.5 text-xs font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90">Open<ArrowRight className="ml-1 size-3.5" /></Link>
+            </CardContent>
+          </Card>
+          <Card size="sm" className="border-orange-100/80 bg-orange-50/40">
+            <CardHeader className="flex-row items-center gap-2 pb-0"><CalendarDays className="size-4 text-orange-600"/><CardTitle>Holidays</CardTitle></CardHeader>
+            <CardContent className="pt-2">{loading ? <Skeleton className="h-8 w-full"/> : holidays.length ? <div className="space-y-1">{holidays.slice(0, 2).map((holiday) => <div key={holiday._id} className="flex items-center justify-between gap-2 rounded-lg border border-white/70 bg-white/55 px-2.5 py-1.5"><span className="truncate text-xs font-medium">{holiday.name}</span><span className="shrink-0 text-[10px] text-muted-foreground">{formatDate(holiday.date, "MMM d")}</span></div>)}</div> : <p className="text-xs text-muted-foreground">No holidays listed.</p>}</CardContent>
+          </Card>
+          <Card size="sm" className="border-emerald-100/80 bg-emerald-50/40">
+            <CardHeader className="flex-row items-center justify-between pb-0"><CardTitle className="flex items-center gap-2"><Wallet className="size-4 text-emerald-600"/>My Payslips</CardTitle><Link href="/dashboard/payroll" className="text-xs font-medium text-primary hover:underline">View all</Link></CardHeader>
+            <CardContent className="pt-2">{loading ? <Skeleton className="h-8 w-full"/> : payslips.length ? <div className="space-y-1">{payslips.slice(0, 2).map((payslip) => <div key={payslip._id} className="flex items-center justify-between gap-2 rounded-lg border border-white/70 bg-white/55 px-2.5 py-1.5"><span className="text-xs font-medium">{payslip.month} {payslip.year}</span><span className="text-xs font-semibold">{formatCurrency(payslip.netSalary)}</span></div>)}</div> : <p className="text-xs text-muted-foreground">Payslips appear after payroll is generated.</p>}</CardContent>
+          </Card>
+          <Card size="sm" className="border-indigo-100/80 bg-indigo-50/40">
+            <CardHeader className="flex-row items-center gap-2 pb-0"><Package className="size-4 text-indigo-600"/><CardTitle>My Assets</CardTitle></CardHeader>
+            <CardContent className="pt-2">{loading ? <Skeleton className="h-8 w-full"/> : assets.length ? <div className="space-y-1">{assets.slice(0, 2).map((asset) => <div key={asset._id} className="flex items-center justify-between gap-2 rounded-lg border border-white/70 bg-white/55 px-2.5 py-1.5"><span className="truncate text-xs font-medium">{asset.name}</span><Badge variant={asset.status === "ASSIGNED" ? "default" : "secondary"} className="text-[9px]">{asset.status}</Badge></div>)}</div> : <p className="text-xs text-muted-foreground">No assets assigned.</p>}</CardContent>
+          </Card>
+        </div>
+      </div>
+
+      <div>
+          <Card className="border-blue-100/80 bg-blue-50/30">
             <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><Megaphone className="h-5 w-5 text-blue-600" />Announcements</CardTitle></CardHeader>
             <CardContent>
               {loading ? <><Skeleton className="h-16 w-full" /><Skeleton className="h-16 w-full mt-2" /></> :
@@ -152,305 +170,61 @@ function EmployeeView({ user, onLogout }: any) {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><Bell className="h-5 w-5 text-purple-600" />My Notifications</CardTitle></CardHeader>
-            <CardContent>
-              {loading ? <Skeleton className="h-12 w-full" /> :
-                notifications.length === 0 ? <p className="text-sm text-muted-foreground text-center py-4">No notifications.</p> :
-                <div className="space-y-2">{notifications.map((n) => (
-                  <div key={n._id} className="p-3 rounded-lg border">
-                    <div className="font-medium text-sm">{n.title}</div>
-                    <p className="text-sm text-muted-foreground">{n.message}</p>
-                  </div>))}</div>}
-            </CardContent>
-          </Card>
-        </div>
-
-        <div className="space-y-6">
-          <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><CalendarDays className="h-5 w-5 text-orange-600" />Holidays</CardTitle></CardHeader>
-            <CardContent>
-              {loading ? <Skeleton className="h-8 w-full" /> :
-                holidays.length === 0 ? <p className="text-sm text-muted-foreground text-center py-4">No holidays.</p> :
-                <div className="space-y-2">{holidays.slice(0, 8).map((h) => (
-                  <div key={h._id} className="flex justify-between items-center p-2 rounded-lg border">
-                    <div><div className="text-sm font-medium">{h.name}</div><div className="text-xs text-muted-foreground">{formatDate(h.date, "EEE, MMM d")}</div></div>
-                    <Badge variant="outline" className="text-[10px]">{h.type}</Badge>
-                  </div>))}</div>}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between"><CardTitle className="flex items-center gap-2 text-lg"><Wallet className="h-5 w-5 text-emerald-600" />My Payslips</CardTitle><Link href="/dashboard/payroll" className="text-sm font-medium text-primary hover:underline">View all</Link></CardHeader>
-            <CardContent>{loading ? <Skeleton className="h-12 w-full" /> : payslips.length ? <div className="space-y-2">{payslips.map((payslip) => <div key={payslip._id} className="flex items-center justify-between gap-2 rounded-lg border p-3"><div><p className="text-sm font-medium">{payslip.month} {payslip.year}</p><p className="text-xs text-muted-foreground">Net salary</p></div><span className="text-sm font-semibold">{formatCurrency(payslip.netSalary)}</span></div>)}</div> : <p className="py-3 text-sm text-muted-foreground">Payslips will appear here after payroll is generated.</p>}</CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><Package className="h-5 w-5 text-indigo-600" />My Assets</CardTitle></CardHeader>
-            <CardContent>
-              {loading ? <Skeleton className="h-8 w-full" /> :
-                assets.length === 0 ? <p className="text-sm text-muted-foreground text-center py-4">No assets assigned.</p> :
-                <div className="space-y-2">{assets.map((asset) => (
-                  <div key={asset._id} className="p-3 rounded-lg border">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="font-medium text-sm">{asset.name}</div>
-                      <Badge variant={asset.status === "ASSIGNED" ? "default" : asset.status === "MAINTENANCE" ? "outline" : "secondary"} className="text-[10px]">{asset.status}</Badge>
-                    </div>
-                    <div className="mt-1 text-xs text-muted-foreground">
-                      {asset.type}{asset.serialNumber ? ` • SN: ${asset.serialNumber}` : ""} • {asset.condition}
-                    </div>
-                  </div>))}</div>}
-            </CardContent>
-          </Card>
-
-          <Card className="border-green-100 bg-gradient-to-br from-white to-green-50/60">
-            <CardContent className="flex items-center justify-between gap-4 p-5">
-              <div className="flex min-w-0 items-center gap-3"><span className="rounded-xl bg-green-100 p-3 text-green-700"><FileText className="size-5" /></span><div><h2 className="font-semibold">My Documents</h2><p className="text-sm text-muted-foreground">View and manage your documents</p></div></div>
-              <Link href="/dashboard/documents" className="inline-flex h-10 shrink-0 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90">Open documents<ArrowRight className="ml-2 size-4" /></Link>
-            </CardContent>
-          </Card>
-        </div>
       </div>
 
     </div>
   );
 }
 
-function AdminView() {
+function AdminView({ user }: { user: any }) {
   const [stats, setStats] = useState<any>(null);
-  const [employees, setEmployees] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selected, setSelected] = useState<any>(null);
-  const [deleteTarget, setDeleteTarget] = useState<any>(null);
-  const [deleting, setDeleting] = useState(false);
-  const [search, setSearch] = useState("");
+  const [attendance, setAttendance] = useState<any>(null);
+  const [attendanceSubmitting, setAttendanceSubmitting] = useState(false);
+  const canSubmitAttendance = user?.role !== UserRole.SUPER_ADMIN;
 
-  useEffect(() => { fetchAll(); }, []);
+  useEffect(() => {
+    let active = true;
+    Promise.all([apiClient.get("/dashboard/stats"), apiClient.get("/attendance")])
+      .then(([response, attendanceResponse]) => {
+        if (active) {
+          setStats(response.data.data.stats || response.data.data);
+          setAttendance(attendanceResponse.data.data?.today || null);
+        }
+      })
+      .catch((error) => console.error("Could not load dashboard data:", error))
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
 
-  const fetchAll = async () => {
+  const submitAttendanceAction = async (action: "check-in" | "check-out") => {
+    if (attendanceSubmitting) return;
+    setAttendanceSubmitting(true);
     try {
-      const [s, e] = await Promise.all([
-        apiClient.get("/dashboard/stats"),
-        apiClient.get("/employees", { params: { limit: 100 } }),
-      ]);
-      setStats(s.data.data.stats || s.data.data);
-      const firstPage = e.data.data;
-      const remainingPages = Number(firstPage.pagination?.totalPages || 1) > 1
-        ? await Promise.all(Array.from({ length: Number(firstPage.pagination.totalPages) - 1 }, (_, index) => apiClient.get("/employees", { params: { limit: 100, page: index + 2 } })))
-        : [];
-      setEmployees([
-        ...(firstPage.items || []),
-        ...remainingPages.flatMap((page) => page.data.data.items || []),
-      ]);
-    } catch (err) { console.error(err); }
-    finally { setLoading(false); }
+      const proof = await captureAttendanceProof();
+      const response = await apiClient.post(`/attendance/${action}`, { proof });
+      setAttendance(response.data.data);
+      toast.success(action === "check-in" ? "Checked in successfully." : "Checked out successfully.");
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || error?.message || "Could not submit attendance.");
+    } finally { setAttendanceSubmitting(false); }
   };
-
-  const viewEmployee = async (id: string) => {
-    try { const r = await apiClient.get(`/employees/${id}`); setSelected(r.data.data); }
-    catch (e) { toast.error("Failed to load employee"); }
-  };
-
-  const deleteEmployee = async (id: string) => {
-    setDeleting(true);
-    try {
-      await apiClient.delete(`/employees/${id}`);
-      toast.success("Employee deleted");
-      setDeleteTarget(null);
-      setSelected(null); fetchAll();
-    } catch (e: any) { toast.error(e?.response?.data?.message || "Delete failed"); }
-    finally { setDeleting(false); }
-  };
-
-  const employeeMatchesSearch = (e: any) => {
-    if (!search) return true;
-    const n = `${e.userId?.firstName || ""} ${e.userId?.lastName || ""} ${e.employeeId} ${e.userId?.email || ""}`.toLowerCase();
-    return n.includes(search.toLowerCase());
-  };
-  const filtered = employees.filter(employeeMatchesSearch);
 
   const cards = [
     { t: "Total Employees", k: "totalEmployees", icon: Users, c: "text-blue-600", bg: "bg-blue-50" },
-    { t: "Active Employees", k: "activeEmployees", icon: TrendingUp, c: "text-green-600", bg: "bg-green-50" },
-    { t: "Departments", k: "totalDepartments", icon: Building2, c: "text-purple-600", bg: "bg-purple-50" },
     { t: "Today's Attendance", k: "todayAttendance", icon: CalendarCheck, c: "text-orange-600", bg: "bg-orange-50" },
     { t: "Pending Leaves", k: "pendingLeaves", icon: CalendarDays, c: "text-yellow-600", bg: "bg-yellow-50" },
     { t: "Monthly Payroll", k: "monthlyPayroll", icon: Wallet, c: "text-emerald-600", bg: "bg-emerald-50", cur: true },
   ];
 
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Admin Dashboard</h1>
-        <p className="text-muted-foreground">Full control of your workforce — manage, view & track employees</p>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {cards.map((c, i) => {
-          const Icon = c.icon;
-          const v = stats?.[c.k] || 0;
-          return (
-            <motion.div key={c.k} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-              <Card className="hover:shadow-md transition-shadow">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium text-gray-700">{c.t}</CardTitle>
-                  <div className={`p-2 rounded-lg ${c.bg}`}><Icon className={`h-4 w-4 ${c.c}`} /></div>
-                </CardHeader>
-                <CardContent>
-                  {loading ? <Skeleton className="h-8 w-24" /> : <div className="text-2xl font-bold">{c.cur ? formatCurrency(v) : formatCompactNumber(v)}</div>}
-                </CardContent>
-              </Card>
-            </motion.div>
-          );
-        })}
-      </div>
-
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between flex-wrap gap-3">
-            <div className="flex min-w-0 items-center gap-2">
-              <div className="min-w-0"><CardTitle className="truncate text-lg">Employee Directory ({filtered.length})</CardTitle><p className="mt-1 text-xs text-muted-foreground">View and manage your workforce</p></div>
-            </div>
-            <div className="relative w-full max-w-xs">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="Search employees..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {loading ? (
-            <div className="space-y-3">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}</div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b text-left text-xs uppercase text-muted-foreground">
-                    <th className="pb-2 pr-4">Employee</th>
-                    <th className="pb-2 pr-4">ID</th>
-                    <th className="pb-2 pr-4">Department</th>
-                    <th className="pb-2 pr-4">Designation</th>
-                    <th className="pb-2 pr-4">Status</th>
-                    <th className="pb-2">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map((emp) => (
-                    <tr key={emp._id} className="border-b last:border-0 hover:bg-muted/50">
-                      <td className="py-3 pr-4">
-                        <div className="flex items-center gap-3">
-                          <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center text-xs font-medium text-primary">
-                            {getInitials(emp.userId?.firstName || "", emp.userId?.lastName || "")}
-                          </div>
-                          <div>
-                            <div className="font-medium">{getFullName(emp.userId?.firstName || "", emp.userId?.lastName || "")}</div>
-                            <div className="text-xs text-muted-foreground">{emp.userId?.email}</div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-3 pr-4 font-mono text-xs">{emp.employeeId}</td>
-                      <td className="py-3 pr-4">{emp.departmentId?.name || "-"}</td>
-                      <td className="py-3 pr-4">{emp.designation}</td>
-                      <td className="py-3 pr-4">
-                        <Badge variant={emp.status === "ACTIVE" ? "default" : emp.status === "INACTIVE" ? "secondary" : emp.status === "TERMINATED" ? "destructive" : "outline"}>{emp.status}</Badge>
-                      </td>
-                      <td className="py-3">
-                        <div className="flex gap-2">
-                          <Button variant="outline" size="sm" onClick={() => viewEmployee(emp._id)}><Eye className="h-3.5 w-3.5 mr-1" />View</Button>
-                          <Button variant="destructive" size="sm" onClick={() => setDeleteTarget(emp)}><Trash2 className="h-3.5 w-3.5 mr-1" />Delete</Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                  {filtered.length === 0 && <tr><td colSpan={6} className="py-6 text-center text-sm text-muted-foreground">No employees found.</td></tr>}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <Dialog open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
-        <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
-          {selected && (
-            <>
-              <DialogHeader>
-                <DialogTitle className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-sm font-medium text-primary">
-                    {getInitials(selected.userId?.firstName || "", selected.userId?.lastName || "")}
-                  </div>
-                  <div>
-                    <div>{getFullName(selected.userId?.firstName || "", selected.userId?.lastName || "")}</div>
-                    <div className="text-xs text-muted-foreground font-normal">{selected.employeeId} • {selected.userId?.email}</div>
-                  </div>
-                </DialogTitle>
-              </DialogHeader>
-
-              <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                <span className="text-muted-foreground">Department</span><span className="font-medium">{selected.departmentId?.name || "-"}</span>
-                <span className="text-muted-foreground">Designation</span><span className="font-medium">{selected.designation}</span>
-                <span className="text-muted-foreground">Joining Date</span><span className="font-medium">{formatDate(selected.joiningDate)}</span>
-                <span className="text-muted-foreground">Salary</span><span className="font-medium">{formatCurrency(selected.salary)}</span>
-                <span className="text-muted-foreground">Phone</span><span className="font-medium">{selected.phone || "-"}</span>
-                <span className="text-muted-foreground">Status</span><span className="font-medium">{selected.status}</span>
-              </div>
-
-              <div className="border-t pt-4">
-                <h4 className="text-sm font-semibold mb-3 flex items-center gap-2">
-                  <History className="h-4 w-4 text-blue-600" /> Edit History
-                  {selected.editHistory?.length > 0 && <Badge variant="secondary">{selected.editHistory.length} edits</Badge>}
-                </h4>
-                {!selected.editHistory || selected.editHistory.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-4">No edits recorded for this employee.</p>
-                ) : (
-                  <div className="space-y-2">
-                    {selected.editHistory.map((h: any, i: number) => (
-                      <div key={i} className="flex items-start gap-3 p-3 rounded-lg border bg-muted/30">
-                        <Badge variant="outline" className="mt-0.5 shrink-0">Edited</Badge>
-                        <div className="flex-1">
-                          <div className="text-sm font-medium">{h.field}</div>
-                          <div className="text-xs text-muted-foreground">
-                            {h.oldValue || "—"} → <span className="text-foreground font-medium">{h.newValue}</span>
-                          </div>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <div className="text-xs font-medium">{h.editedBy ? getFullName(h.editedBy.firstName, h.editedBy.lastName) + (h.editedBy.role ? ` (${h.editedBy.role})` : "") : "Unknown"}</div>
-                          <div className="text-[10px] text-muted-foreground">{formatDate(h.editedAt, "MMM d, yyyy hh:mm a")}</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={() => setSelected(null)}>Close</Button>
-                <Button variant="destructive" onClick={() => setDeleteTarget(selected)}>Delete Employee</Button>
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Delete Employee</DialogTitle>
-            <DialogDescription>
-              Are you sure you want to delete{" "}
-              <span className="font-medium text-foreground">
-                {deleteTarget ? getFullName(deleteTarget.userId?.firstName || "", deleteTarget.userId?.lastName || "") : ""}
-              </span>
-              ? This action cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteTarget(null)} disabled={deleting}>Cancel</Button>
-            <Button variant="destructive" onClick={() => deleteEmployee(deleteTarget._id)} disabled={deleting}>
-              {deleting ? "Deleting..." : "Delete"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
+  return <div className="space-y-6">
+    <div><h1 className="text-3xl font-bold tracking-tight">{user?.role === UserRole.SUPER_ADMIN ? "Super Admin Dashboard" : user?.role === UserRole.HR ? "HR Dashboard" : user?.role === UserRole.MANAGER ? "Manager Dashboard" : user?.role === UserRole.USER_EMPLOYEE ? "User Employee Dashboard" : "Admin Dashboard"}</h1><p className="text-muted-foreground">Workforce overview and shared team calendar</p></div>
+    {canSubmitAttendance && <Card className="border-0 bg-gradient-to-br from-blue-600 to-blue-700 text-white"><CardContent className="flex flex-col items-start justify-between gap-4 p-5 sm:flex-row sm:items-center"><div><div className="flex items-center gap-2 text-sm font-medium text-blue-100"><Clock className="size-4"/>My Attendance Today</div><div className="mt-2 text-2xl font-bold">{attendance?.checkIn ? `In: ${formatDate(attendance.checkIn, "hh:mm a")}` : "Not checked in yet"}</div>{attendance?.checkOut && <div className="text-sm text-blue-100">Out: {formatDate(attendance.checkOut, "hh:mm a")}</div>}</div><div className="flex gap-2">{!attendance?.checkIn && <Button onClick={() => void submitAttendanceAction("check-in")} disabled={attendanceSubmitting} className="bg-white text-blue-700 hover:bg-blue-50">{attendanceSubmitting ? "Recording…" : "Check In"}</Button>}{attendance?.checkIn && !attendance?.checkOut && <Button onClick={() => void submitAttendanceAction("check-out")} disabled={attendanceSubmitting} className="bg-blue-50 text-blue-700 hover:bg-blue-100">{attendanceSubmitting ? "Recording…" : "Check Out"}</Button>}</div></CardContent></Card>}
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{cards.map((card, index) => {
+      const Icon = card.icon;
+      const value = stats?.[card.k] || 0;
+      return <motion.div key={card.k} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.05 }}><Card className="transition-shadow hover:shadow-md"><CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium text-slate-700">{card.t}</CardTitle><span className={`rounded-lg p-2 ${card.bg}`}><Icon className={`size-4 ${card.c}`}/></span></CardHeader><CardContent>{loading ? <Skeleton className="h-8 w-24"/> : <div className="text-2xl font-bold">{card.cur ? formatCurrency(value) : formatCompactNumber(value)}</div>}</CardContent></Card></motion.div>;
+    })}</div>
+    <TeamCalendar compact />
+  </div>;
 }

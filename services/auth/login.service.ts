@@ -5,7 +5,7 @@ import { generateAccessToken } from "@/lib/jwt";
 import { UserRole } from "@/constants/role";
 
 /**
- * Employee-only login service
+ * Limited Employee and User Employee login service
  * Admin/HR/Manager use /auth/admin-login instead
  */
 export async function loginService({
@@ -24,7 +24,7 @@ export async function loginService({
 
   const isPasswordValid = await comparePassword(password, user.password);
 
-  if (!isPasswordValid || user.role !== UserRole.EMPLOYEE || !user.isActive || !user.isVerified) {
+  if (!isPasswordValid || ![UserRole.EMPLOYEE, UserRole.USER_EMPLOYEE].includes(user.role) || !user.isActive || !user.isVerified) {
     throw new AppError("Invalid email or password.", 401);
   }
 

@@ -16,7 +16,7 @@ export async function getAttendanceController(req: NextRequest) {
 
   const proofId = searchParams.get("proofId");
   if (proofId) {
-    const isAdmin = [UserRole.ADMIN, UserRole.SUPER_ADMIN, UserRole.HR].includes(user.role as UserRole);
+    const isAdmin = [UserRole.ADMIN, UserRole.SUPER_ADMIN, UserRole.HR, UserRole.USER_EMPLOYEE, UserRole.MANAGER].includes(user.role as UserRole);
     if (!isAdmin && user.role !== UserRole.EMPLOYEE) throw new AppError("You are not allowed to view attendance photos.", 403);
     if (!/^[a-f\d]{24}$/i.test(proofId)) throw new AppError("Invalid attendance record.", 400);
     const attendance = await Attendance.findById(proofId).select("+checkInPhoto +checkOutPhoto").lean();

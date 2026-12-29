@@ -1,25 +1,73 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { Bell, Search, Menu, CheckCheck, X } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ProfileImage } from "@/components/ui/profile-image";
 import { useAuthStore } from "@/store/auth-store";
 import apiClient from "@/lib/api-client";
+import { getNavigationForRole } from "@/constants/navigation";
+import { UserRole } from "@/constants/role";
 
 interface HeaderProps {
   onMenuClick?: () => void;
 }
 
 interface HeaderNotification { _id: string; title: string; message: string; type: string; isRead: boolean; createdAt: string }
+interface SearchEmployee { _id: string; employeeId?: string; designation?: string; userId?: { firstName?: string; lastName?: string; email?: string }; departmentId?: { name?: string } }
 
 export function Header({ onMenuClick }: HeaderProps) {
   const [unreadCount, setUnreadCount] = useState(0);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState<HeaderNotification[]>([]);
+  const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [employeeResults, setEmployeeResults] = useState<SearchEmployee[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const searchRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
   const { user } = useAuthStore();
+  const moduleResults = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    if (!term || !user?.role) return [];
+    return getNavigationForRole(user.role).flatMap((section) => section.items)
+      .filter((item) => item.title.toLowerCase().includes(term)).slice(0, 5);
+  }, [query, user?.role]);
+  const canSearchEmployees = user?.role === UserRole.SUPER_ADMIN || user?.role === UserRole.ADMIN || user?.role === UserRole.HR || user?.role === UserRole.USER_EMPLOYEE;
+
+  useEffect(() => {
+    const term = query.trim();
+    if (!term || term.length < 2 || !canSearchEmployees) { setEmployeeResults([]); setSearchLoading(false); return; }
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      setSearchLoading(true);
+      try {
+        const response = await apiClient.get("/employees", { params: { search: term, limit: 5 } });
+        if (active) setEmployeeResults(response.data.data.items || []);
+      } catch (error) {
+        if (active) setEmployeeResults([]);
+        console.error("Failed to search employees:", error);
+      } finally { if (active) setSearchLoading(false); }
+    }, 250);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [query, canSearchEmployees]);
+
+  useEffect(() => {
+    const closeOnOutsideClick = (event: MouseEvent) => {
+      if (!searchRef.current?.contains(event.target as Node)) setSearchOpen(false);
+    };
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    return () => document.removeEventListener("mousedown", closeOnOutsideClick);
+  }, []);
+
+  const openFirstSearchResult = () => {
+    if (moduleResults[0]) router.push(moduleResults[0].href);
+    else if (employeeResults[0]) router.push(`/dashboard/employee-file/${employeeResults[0]._id}`);
+    setSearchOpen(false);
+  };
 
   const fetchUnreadCount = useCallback(async () => {
     try {
@@ -73,12 +121,24 @@ export function Header({ onMenuClick }: HeaderProps) {
           >
             <Menu className="h-5 w-5" />
           </Button>
-          <div className="relative hidden w-full max-w-md min-[420px]:block">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <div ref={searchRef} className="relative hidden w-full max-w-md min-[420px]:block">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
             <Input
-              placeholder="Search..."
-              className="h-10 rounded-xl border-slate-200 bg-slate-50/80 pl-10"
+              placeholder={canSearchEmployees ? "Search modules or employees..." : "Search modules..."}
+              value={query}
+              onChange={(event) => { setQuery(event.target.value); setSearchOpen(true); }}
+              onFocus={() => setSearchOpen(true)}
+              onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); openFirstSearchResult(); } if (event.key === "Escape") setSearchOpen(false); }}
+              aria-label="Search modules and employees"
+              aria-expanded={searchOpen}
+              className="h-10 rounded-xl border-slate-200 bg-slate-50/80 pl-10 pr-9"
             />
+            {query && <button type="button" onClick={() => { setQuery(""); setEmployeeResults([]); }} aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"><X className="size-4" /></button>}
+            {searchOpen && query.trim() && <div className="absolute left-0 right-0 top-12 z-50 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
+              {moduleResults.length > 0 && <div className="border-b border-slate-100 p-2"><p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Modules</p>{moduleResults.map((item) => <Link key={item.href} href={item.href} onClick={() => setSearchOpen(false)} className="block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-blue-50 hover:text-blue-700">{item.title}</Link>)}</div>}
+              {canSearchEmployees && <div className="p-2"><p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Employees</p>{searchLoading ? <p className="px-3 py-2 text-xs text-slate-500">Searching...</p> : employeeResults.length ? employeeResults.map((employee) => { const name = [employee.userId?.firstName, employee.userId?.lastName].filter(Boolean).join(" ") || employee.employeeId || "Employee"; return <Link key={employee._id} href={`/dashboard/employee-file/${employee._id}`} onClick={() => setSearchOpen(false)} className="flex items-center justify-between gap-3 rounded-lg px-3 py-2 hover:bg-blue-50"><span className="min-w-0"><span className="block truncate text-sm font-medium text-slate-700">{name}</span><span className="block truncate text-xs text-slate-500">{employee.designation || employee.departmentId?.name || employee.userId?.email || "Employee"}</span></span><span className="shrink-0 text-[10px] text-slate-400">{employee.employeeId}</span></Link>; }) : query.trim().length >= 2 ? <p className="px-3 py-2 text-xs text-slate-500">No employees found</p> : <p className="px-3 py-2 text-xs text-slate-500">Type at least 2 characters</p>}</div>}
+              {!moduleResults.length && !canSearchEmployees && <p className="px-3 py-3 text-sm text-slate-500">No matching modules</p>}
+            </div>}
           </div>
         </div>
 

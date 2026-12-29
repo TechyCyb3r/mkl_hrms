@@ -38,7 +38,7 @@ export async function updateEmployeeService(data: UpdateEmployeeServiceProps) {
   }
 
   const oldDoc = await Employee.findById(id).populate("userId").lean();
-  const oldUser = oldDoc?.userId as { firstName?: string; lastName?: string; email?: string } | undefined;
+  const oldUser = oldDoc?.userId as { firstName?: string; lastName?: string; email?: string; role?: string } | undefined;
 
   const updateFields: Record<string, unknown> = {
     ...updateData,
@@ -64,6 +64,9 @@ export async function updateEmployeeService(data: UpdateEmployeeServiceProps) {
   }
   if (updateData.dateOfBirth) updateFields.dateOfBirth = new Date(updateData.dateOfBirth);
   if (updateData.salary !== undefined) updateFields.salary = Number(updateData.salary);
+  if (updateData.role && !["EMPLOYEE", "USER_EMPLOYEE"].includes(updateData.role)) {
+    throw new AppError("Employee access must be Limited Employee or User Employee.", 400);
+  }
 
   const history: Record<string, unknown>[] = [];
   const src: Record<string, unknown> = oldDoc ? oldDoc : {};
@@ -80,13 +83,17 @@ export async function updateEmployeeService(data: UpdateEmployeeServiceProps) {
       history.push({ field: label, oldValue: o, newValue: n, editedBy: updatedBy, editedAt: new Date() });
     }
   }
+  if (updateData.role && oldUser?.role && updateData.role !== oldUser.role) {
+    history.push({ field: "Account Access", oldValue: oldUser.role, newValue: updateData.role, editedBy: updatedBy, editedAt: new Date() });
+  }
 
-  if (updateData.firstName || updateData.lastName || updateData.email || updateData.phone) {
+  if (updateData.firstName || updateData.lastName || updateData.email || updateData.phone !== undefined || updateData.role) {
     const userUpdate: Record<string, unknown> = { updatedBy };
     if (updateData.firstName) userUpdate.firstName = updateData.firstName;
     if (updateData.lastName) userUpdate.lastName = updateData.lastName;
     if (updateData.email) userUpdate.email = updateData.email;
     if (updateData.phone !== undefined) userUpdate.phone = updateData.phone;
+    if (updateData.role) userUpdate.role = updateData.role;
     await User.findByIdAndUpdate(employee.userId, userUpdate);
   }
 
@@ -97,7 +104,7 @@ export async function updateEmployeeService(data: UpdateEmployeeServiceProps) {
   }
 
   const updatedEmployee = await Employee.findByIdAndUpdate(id, updateDoc, { new: true })
-    .populate("userId", "firstName lastName email profileImage")
+    .populate("userId", "firstName lastName email profileImage role")
     .populate("departmentId", "name code")
     .populate("editHistory.editedBy", "firstName lastName email role");
 

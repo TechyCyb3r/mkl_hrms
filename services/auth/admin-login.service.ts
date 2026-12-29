@@ -4,7 +4,7 @@ import { comparePassword, performDummyPasswordCheck } from "@/utils/hash";
 import { generateAccessToken } from "@/lib/jwt";
 import { UserRole } from "@/constants/role";
 
-const ADMIN_ROLES = [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.HR, UserRole.MANAGER];
+const ADMIN_ROLES = [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.HR, UserRole.USER_EMPLOYEE, UserRole.MANAGER];
 
 export async function adminLoginService({ email, password }: { email: string; password: string }) {
   const user = await User.findOne({ email }).select("+password");

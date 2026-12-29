@@ -75,6 +75,7 @@ export const NAVIGATION: NavSection[] = [
         title: "Attendance",
         href: "/dashboard/attendance",
         icon: CalendarCheck,
+        roles: [UserRole.ADMIN, UserRole.HR, UserRole.MANAGER, UserRole.EMPLOYEE],
       },
       {
         title: "Leave Management",
@@ -182,10 +183,11 @@ export const NAVIGATION: NavSection[] = [
 ];
 
 export const getNavigationForRole = (role: UserRole) => {
+  const navigationRole = role === UserRole.USER_EMPLOYEE ? UserRole.HR : role;
   return NAVIGATION.map((section) => ({
     ...section,
     items: section.items.filter(
-      (item) => !item.roles || item.roles.includes(role)
+      (item) => !item.roles || item.roles.includes(navigationRole)
     ).map((item) => item.href === "/dashboard/payroll" && role === UserRole.EMPLOYEE
       ? { ...item, title: "Payslips" }
       : item),

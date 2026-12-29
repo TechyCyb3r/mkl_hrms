@@ -66,6 +66,7 @@ export async function createEmployeeService(data: CreateEmployeeServiceProps) {
     firstName,
     lastName,
     email,
+    role,
     departmentId,
     designation,
     joiningDate,
@@ -110,7 +111,7 @@ export async function createEmployeeService(data: CreateEmployeeServiceProps) {
     isVerified: true,
     isActive: true,
     isFirstLogin: true,
-    role: "EMPLOYEE",
+    role,
     createdBy,
     updatedBy: createdBy,
   });

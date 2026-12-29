@@ -57,7 +57,9 @@ export async function requireRole(
 ) {
   const user = await requireAuth();
 
-  if (!roles.includes(user.role)) {
+  const allowed = roles.includes(user.role) ||
+    (user.role === "USER_EMPLOYEE" && roles.includes("HR"));
+  if (!allowed) {
     throw new AppError("Forbidden", 403);
   }
 

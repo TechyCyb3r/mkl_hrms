@@ -32,7 +32,7 @@ export default function DashboardLayout({
   }
 
   return (
-      <div className="flex h-dvh bg-[radial-gradient(ellipse_at_top_left,_rgba(219,234,254,0.45),_transparent_42%),#f5f7fb]">
+      <div className="flex h-dvh bg-[radial-gradient(ellipse_at_top_left,_rgba(255,255,255,0.85),_transparent_38%),radial-gradient(ellipse_at_bottom_right,_rgba(219,234,254,0.55),_transparent_40%),#e8edf4]">
       {mobileMenuOpen ? (
         <button
           type="button"

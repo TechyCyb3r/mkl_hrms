@@ -118,7 +118,7 @@ export async function updateTaskStatusController(req: NextRequest, props: { para
   if (isEmployee && !["TODO", "DONE"].includes(validation.data.status)) {
     throw new AppError("Employees can only mark a task pending or work done.", 403);
   }
-  if (!isEmployee && ![UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.HR].includes(user.role as UserRole)) throw new AppError("Forbidden", 403);
+  if (!isEmployee && ![UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.HR, UserRole.USER_EMPLOYEE].includes(user.role as UserRole)) throw new AppError("Forbidden", 403);
   const task = await updateTaskStatusService(id, validation.data.status, user._id.toString(), companyScope(user), isEmployee ? user._id.toString() : undefined);
   return successResponse("Task status updated.", task);
 }
